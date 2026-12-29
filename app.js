@@ -172,9 +172,10 @@ function start(raw){
    pd[i*4]=c[0];pd[i*4+1]=c[1];pd[i*4+2]=c[2];pd[i*4+3]=e});ptex.needsUpdate=true}
  PT.forEach((p,i)=>{const b=(np+i)*4;if(p.t){const a=p.L[0],z=p.L[6],d=[z[0]-a[0],z[1]-a[1],z[2]-a[2]],l=Math.hypot(...d)||1;pd[b]=d[0]/l;pd[b+1]=d[1]/l;pd[b+2]=d[2]/l}pd[b+3]=p.t});
  // ---------- 相機 ----------
+ const mob=matchMedia('(max-width:819px),(orientation:landscape) and (max-height:500px)');
  const V={yaw:0,pit:.04,dist:4300,tx:0,ty:0,tz:0,gy:null,fol:new T.Vector3(0,850,0)};
  const home=()=>{V.dist=0;V.tx=V.ty=V.tz=0;V.pit=.05;V.fit=1};home();V.yaw=150*D2;
- function camera(k){const h=cv.clientHeight,w=cv.clientWidth;if(V.fit||V.auto){const top=62,m=mo(),bt=S.pick>=0&&w<700?$('#card').offsetHeight+16:14,vh=(m.vh||1760)*h/(h-top-bt),k=V.auto&&!V.fit&&!V.snap?.08:1,d=Math.max(vh/2,(m.vw||1150)/2/(w/h))/Math.tan(14*D2),y=(m.vh||1760)/2-45+(top-bt)/2*(2*d*Math.tan(14*D2)/h);if(Math.abs(d-V.dist)>6)need=1;V.dist+=(d-V.dist)*k;V.cy=V.cy===undefined?y:V.cy+(y-V.cy)*k;V.fit=0;V.auto=1}
+ function camera(k){const h=cv.clientHeight,w=cv.clientWidth;if(V.fit||V.auto){const ph=mob.matches,top=ph?(h<300?26:72):62,m=mo(),bt=S.pick>=0&&w<700?$('#card').offsetHeight+16:ph&&S.tab==='train'?32:14,vh=(m.vh||1760)*h/(h-top-bt),k=V.auto&&!V.fit&&!V.snap?.08:1,d=Math.max(vh/2,(m.vw||1150)/2/(w/h))/Math.tan(14*D2),y=(m.vh||1760)/2-45+(top-bt)/2*(2*d*Math.tan(14*D2)/h);if(Math.abs(d-V.dist)>6)need=1;V.dist+=(d-V.dist)*k;V.cy=V.cy===undefined?y:V.cy+(y-V.cy)*k;V.fit=0;V.auto=1}
   if(V.gy!==null){let d=V.gy-V.yaw;V.yaw+=d*.16;if(Math.abs(d)<.004)V.gy=null}
   const P=BI.P;v1.copy(pv[P]).applyQuaternion(wq[P]).add(wt[P]);{const m=mo(),g=mir(m)?-1:1;V.fol.x+=(v1.x+(m.cx||0)*g-V.fol.x)*k;V.fol.z+=(v1.z+(m.cz||0)-V.fol.z)*k};const ty=(V.cy||870)+V.ty;
   const cp=Math.cos(V.pit),x=V.fol.x+V.tx,z=V.fol.z+V.tz;cam.position.set(x+Math.sin(V.yaw)*cp*V.dist,ty+Math.sin(V.pit)*V.dist,z+Math.cos(V.yaw)*cp*V.dist);cam.lookAt(x,ty,z);
@@ -242,12 +243,17 @@ function start(raw){
  // ---------- 訓練 ----------
  $('#tl').innerHTML=TRAIN_G.map((g,i)=>`<h3>${g}</h3><div class="chips">${TRAIN.filter(e=>e.g===i).map(e=>`<button data-ex="${e.id}">${e.n}. ${e.z}</button>`).join('')}</div>`).join('');
  const zh=b=>PT.find(p=>p.b===b)?.z||b;
- function trainUI(){const e=ex();$$('#tl [data-ex]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ex===S.ex));press('#ts','s',S.side);$('#ts').hidden=!!e.sym;
-  $('#ti').innerHTML=`<h2>${e.n}. ${e.z}<span>${e.dose}</span></h2><h3>姿勢準則</h3><ol>${e.tips.map(t=>`<li>${t}</li>`).join('')}</ol><p class="sq"><b>常見錯誤:</b>${e.bad}</p><h3>發力區塊</h3><p>${e.force}</p>${ROLE.map(([k,z,c])=>`<p class="ro"><i style="background:${c}"></i><b>${z}</b><br><span>${[...new Set(e[k].map(zh))].join('、')}</span></p>`).join('')}<h3>相關肌鏈</h3><div class="chips">${e.chains.map(k=>`<button data-tc="${k}" style="--c:${CH[k].col}"><i></i>${CH[k].z}</button>`).join('')}</div><p class="note">發力分級與時序依一般解剖功能整理,為示意,非肌電量測值。姿勢因個人身材而異,疼痛時停止。</p>`}
- function pickEx(id){S.ex=id;const e=ex();go(id);S.sel=[];S.pick=-1;S.color='chain';S.play=true;ppUI();card();turn(e.yaw*(!e.sym&&S.side==='L'?-1:1));V.pit=e.pit||.05;V.fit=1;trainUI();moveUI();chainUI();rebuild();need=1;live(1)}
- $('#tl').addEventListener('click',e=>{const id=e.target.dataset.ex;if(id){pickEx(id);$('#t-train').scrollTop=$('#ti').offsetTop-$('#t-train').offsetTop-8}});
+ function trainUI(){const e=ex();$$('#tl [data-ex]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ex===S.ex));press('#ts','s',S.side);$('#ts').hidden=!!e.sym;$('#nx span').textContent=`${e.n}. ${e.z}`;$('#ns').hidden=!!e.sym;$('#ns').textContent=S.side==='L'?'左側':'右側';
+  const mv=MOTIONS.find(m=>m.id===e.id),fx=x=>!e.sym&&S.side==='L'?x.replace(/[左右]/g,c=>c==='左'?'右':'左'):x;
+  $('#ti').innerHTML=`<h2>${e.n}. ${e.z}<span>${e.dose}</span></h2><div class="st" aria-label="動作分解">${mv.ph.map((p,i)=>`<button data-st="${i}">${i+1} ${fx(p[1])}</button>`).join('')}</div><h3>姿勢準則</h3><ol>${e.tips.map(t=>`<li>${t}</li>`).join('')}</ol><p class="sq"><b>常見錯誤:</b>${e.bad}</p><h3>發力區塊</h3><p>${e.force}</p>${ROLE.map(([k,z,c])=>`<p class="ro"><i style="background:${c}"></i><b>${z}</b><br><span>${[...new Set(e[k].map(zh))].join('、')}</span></p>`).join('')}<h3>相關肌鏈</h3><div class="chips">${e.chains.map(k=>`<button data-tc="${k}" style="--c:${CH[k].col}"><i></i>${CH[k].z}</button>`).join('')}</div><p class="note">發力分級與時序依一般解剖功能整理,為示意,非肌電量測值。姿勢因個人身材而異,疼痛時停止。</p>`}
+ const exView=()=>{const e=ex();turn(e.yaw*(!e.sym&&S.side==='L'?-1:1));V.pit=e.pit||.05;V.tx=V.ty=V.tz=0;V.fit=1};
+ const lst=o=>{$('#t-train').classList.toggle('list',o);$('#nx').setAttribute('aria-expanded',o);$('#t-train').scrollTop=0};
+ function pickEx(id){S.ex=id;const e=ex();go(id);S.sel=[];S.pick=-1;S.color='chain';S.play=true;ppUI();card();exView();trainUI();moveUI();chainUI();rebuild();need=1;live(1)}
+ $('#tl').addEventListener('click',e=>{const id=e.target.dataset.ex;if(id){pickEx(id);if(mob.matches){lst(false);sheet(1)}else $('#t-train').scrollTop=$('#ti').offsetTop-$('#t-train').offsetTop-8}});
+ $('#nav').addEventListener('click',e=>{const b=e.target.closest('button');if(b.dataset.n){const i=TRAIN.findIndex(x=>x.id===S.ex);pickEx(TRAIN[(i+ +b.dataset.n+TRAIN.length)%TRAIN.length].id);lst(false);if($('#app').classList.contains('max'))sheet(1)}else if(b.id==='ns'){S.side=S.side==='L'?'R':'L';pickEx(S.ex)}else{const o=!$('#t-train').classList.contains('list')||$('#app').classList.contains('min');lst(o);sheet(o?2:1)}});
  $('#ts').addEventListener('click',e=>{const s=e.target.dataset.s;if(s){S.side=s;pickEx(S.ex)}});
- $('#ti').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(b){S.sel=[b.dataset.tc];chainUI();$('#tabs [data-t=chain]').click()}});
+ $('#ti').addEventListener('click',e=>{const q=e.target.closest('[data-st]');if(q){const P=mo().ph,i=+q.dataset.st;S.t=i?(P[i][0]+(P[i+1]?.[0]??1))/2:0;S.play=false;ppUI();$('#ph').value=S.t*1000;if($('#app').classList.contains('max'))sheet(1);need=1;live(1);return}
+  const b=e.target.closest('[data-tc]');if(b){S.sel=[b.dataset.tc];chainUI();$('#tabs [data-t=chain]').click()}});
  $('#ml').innerHTML=MOTIONS.filter(m=>!m.rehab).map(m=>`<button data-m="${m.id}">${m.z}</button>`).join('');
  const CN={chain:'選取的肌鏈以各自顏色顯示，越亮代表出力越大。',act:'暗紅為放鬆，橘到黃為出力增加。',len:'紅色為比站立時縮短，藍色為被拉長。',ana:'紅色為肌肉，米白為肌腱與筋膜。'};
  function moveUI(){press('#ml','m',S.motion);press('#cm','c',S.color);$('#cn').textContent=CN[S.color];const c=mo().custom;$('#cu').innerHTML=c?`<h3>關節角度</h3><div class="seg" id="cs2"><button data-s="R">右側</button><button data-s="L">左側</button><button data-s="B">雙側</button></div>`+CU.map(([k,z,a,b])=>{const v=MID.has(k)?custom[k]||0:custom[k+(S.cu.side==='L'?'L':'R')]||0;return`<label class="sl"><span>${z}</span><input id="c-${k}" data-k="${k}" type="range" min="${a}" max="${b}" value="${v}"><output>${v}°</output></label>`}).join('')+'<div class="chips"><button id="c0">歸零</button></div>':'';if(c)press('#cs2','s',S.cu.side);$('#rh').textContent=c?'被拉長最多的肌鏈':'此刻出力最多的肌鏈';$('#play').style.display=c?'none':''}
@@ -263,9 +269,14 @@ function start(raw){
  const uniq=[...new Map(mus.map(i=>[PT[i].b,i])).values()].sort((a,b)=>Object.keys(REG).indexOf(PT[b].r)-Object.keys(REG).indexOf(PT[a].r)||PT[a].l-PT[b].l);
  function list(){const q=$('#q').value.trim().toLowerCase();const r=uniq.filter(i=>!q||(PT[i].z+PT[i].b+PT[i].f+REG[PT[i].r]).toLowerCase().includes(q));$('#ls').innerHTML=r.map(i=>`<button data-i="${i}"><span>${esc(PT[i].z)}</span><small>${REG[PT[i].r]}</small></button>`).join('')||'<p class="note">找不到符合的肌肉，試試部位名稱或英文名。</p>'}
  $('#q').addEventListener('input',list);$('#ls').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,p=PT[i];S.hid.delete(i);const a=Math.atan2(p.c[0],p.c[2]-70);V.gy=a+Math.round((V.yaw-a)/(2*Math.PI))*2*Math.PI;choose(i)});
- $('#tabs').addEventListener('click',e=>{const b=e.target;if(b.id==='mn'){const m=$('#app').classList.toggle('min');b.textContent=m?'展開':'收合';return}if(b.dataset.t){S.tab=b.dataset.t;$('#app').classList.remove('min');$('#mn').textContent='收合';const w=S.tab;tabUI();if(w==='train'){pickEx(S.ex);return}if(w==='sore'){S.pick=-1;card();if(mo().train)go('stand')}else if(mo().rehab&&w!=='find'){go('walk');V.auto=1}moveUI();soreUI();rebuild();need=1}});
- function tabUI(){$$('#tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));$$('.tab').forEach(t=>t.hidden=t.id!=='t-'+S.tab);live(1)}
- $('#views').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;if(v==='r'){home();V.auto=1}else{const a=v*D2;V.gy=a+Math.round((V.yaw-a)/(2*Math.PI))*2*Math.PI}need=1});
+ function sheet(n){const c=$('#app').classList;c.toggle('min',n===0);c.toggle('max',n===2);$('#mn').textContent=n?'收合':'展開'}
+ let sy0=null,swiped=0;{const tb=$('#tabs'),lv=()=>{const c=$('#app').classList;return c.contains('min')?0:c.contains('max')?2:1};
+  tb.addEventListener('pointerdown',e=>{sy0=e.clientY;swiped=0});addEventListener('pointercancel',()=>sy0=null);
+  addEventListener('pointerup',e=>{if(sy0===null)return;const d=e.clientY-sy0;sy0=null;if(mob.matches&&Math.abs(d)>28){sheet(Math.max(0,Math.min(2,lv()+(d<0?1:-1))));swiped=1;setTimeout(()=>swiped=0,80)}})}
+ $('#tabs').addEventListener('click',e=>{const b=e.target;if(swiped){swiped=0;return}if(b.id==='mn'){sheet($('#app').classList.contains('min')?1:0);return}if(b.dataset.t){S.tab=b.dataset.t;sheet(1);const w=S.tab;tabUI();if(w==='train'){pickEx(S.ex);return}if(w==='sore'){S.pick=-1;card();if(mo().train)go('stand')}else if(mo().rehab&&w!=='find'){go('walk');V.auto=1}moveUI();soreUI();rebuild();need=1}});
+ function tabUI(){$('#app').classList.toggle('tr',S.tab==='train');lst(false);$$('#tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));$$('.tab').forEach(t=>t.hidden=t.id!=='t-'+S.tab);live(1)}
+ const vo=o=>{$('#views').classList.toggle('open',o);$('#vt').setAttribute('aria-expanded',o);$('#vt').textContent=o?'關閉':'視角'};$('#vt').onclick=()=>vo(!$('#views').classList.contains('open'));cv.addEventListener('pointerdown',()=>vo(false));
+ $('#views').addEventListener('click',e=>{const v=e.target.dataset.v;if(v&&mob.matches)vo(false);if(!v)return;if(v==='r'){home();V.auto=1;if(S.tab==='train')exView()}else{const a=v*D2;V.gy=a+Math.round((V.yaw-a)/(2*Math.PI))*2*Math.PI}need=1});
  const ppUI=()=>$('#pp').textContent=S.play?'暫停':'播放';$('#pp').onclick=()=>{S.play=!S.play;ppUI();need=1};
  const SP=[.1,.25,.5,1];$('#sp').onclick=()=>{S.speed=SP[(SP.indexOf(S.speed)+1)%4];$('#sp').textContent=S.speed+' 倍'};
  $('#ph').addEventListener('input',e=>{S.play=false;ppUI();S.t=e.target.value/1000*.9999;need=1});
@@ -275,7 +286,8 @@ function start(raw){
  const cstr=(c,s)=>{if(c.tr[s])return clen(c.tr[s])/c.tr[s].len-1;let a=0;for(const i of c.m[s])a+=str[i];return a/c.m[s].length};
  let lt=0;
  function live(f){const n=performance.now();if(!f&&n-lt<140)return;lt=n;const m=mo(),t=S.t;
-  let k=m.ph[0];for(const p of m.ph)if(p[0]<=t)k=p;$('#phase').innerHTML=`<b>${m.z}${m.custom?'':'｜'+(mir(m)?k[1].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[1])}</b><br>${mir(m)?k[2].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[2]}`;
+  let k=m.ph[0];for(const p of m.ph)if(p[0]<=t)k=p;$('#phase').innerHTML=`<b><span class="pz">${m.z}${m.custom?'':'｜'}</span>${m.custom?'':(mir(m)?k[1].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[1])}</b><br>${mir(m)?k[2].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[2]}`;
+  if(S.tab==='train'){const i=m.ph.indexOf(k);for(const b of $$('#ti [data-st]'))b.setAttribute('aria-pressed',+b.dataset.st===i)}
   if(S.tab==='sore'&&m.id==='stand'&&care())$('#phase').innerHTML=`<b>痠痛｜${care().z}</b><br>${S.rx>=0&&S.ok[S.sore]?'白點為放鬆位置，紅色為相關肌群':'紅色為這一區的相關肌群'}`;
   $('#lg').hidden=S.tab!=='train';
   if(S.pick>=0&&$('#cs'))$('#cs').textContent=(m.custom||PT[S.pick].a==='-'?'':`出力 ${Math.round(act[S.pick]*100)}%，`)+`長度 ${pc(str[S.pick])}`;

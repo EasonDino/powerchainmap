@@ -2,7 +2,7 @@
 <html lang="zh-Hant"><head><meta charset="utf-8">
 <title>訓練動作姿勢圖解|人體肌鏈模型</title>
 <meta name="claude:search" content="Interactive 3D human skeleton and muscle atlas in Traditional Chinese. Choose myofascial lines, slings and kinetic chains to light up their muscles and tendons, then play walking, running, jumping, squatting, throwing and other motions, or pose the joints with sliders. A soreness tab screens for warning signs, then shows where to release muscles and demonstrates gentle exercises. Dark anatomy viewer, similar to an anatomy app with a gait simulator.">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700;900&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#24171c;--deep:#170e12;--pan:#2f1f25;--line:#4d363e;--ink:#fbf1ee;--dim:#cdb6b5;--hot:#ff8a5c}
@@ -14,6 +14,8 @@ button,input{font:inherit;color:inherit}button{cursor:pointer;border:0;backgroun
 #app{height:100%;display:grid;grid-template-rows:minmax(0,1fr) auto minmax(0,44%)}
 #play{grid-row:2}#panel{grid-row:3}#app.min{grid-template-rows:minmax(0,1fr) auto 50px}
 @media(min-width:820px){#app,#app.min{grid-template-columns:minmax(0,1fr) 400px;grid-template-rows:minmax(0,1fr) auto}#panel{grid-column:2;grid-row:1/3;border-left:1px solid var(--line)}}
+#nav{display:none}.pz{display:inline}#vt{display:none}
+button{touch-action:manipulation}
 @media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 #lg{position:absolute;left:16px;bottom:8px;display:flex;gap:12px;font-size:13px;pointer-events:none}#lg[hidden]{display:none}#lg span::before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;background:var(--c);margin-right:5px}
 #ti{border-top:1px solid var(--line);margin-top:14px;padding-top:12px}#ti h2{margin:0 0 10px;font-size:18px;line-height:1.35}#ti h2 span{display:inline-block;margin-left:8px;padding:1px 10px;border-radius:9px;background:#2a6a47;font-size:13px;vertical-align:2px}#ti ol{margin:0;padding-left:20px}#ti li{margin-bottom:5px}#ti p{margin:6px 0}.ro i{display:inline-block;width:11px;height:11px;border-radius:50%;margin-right:7px}.ro span{font-size:14px;color:var(--dim)}
@@ -37,9 +39,10 @@ h1{position:absolute;left:16px;top:10px;margin:0;font-size:19px;font-weight:900;
 </style>
 <main id="stage"><canvas id="cv" tabindex="0" aria-label="3D 人體骨骼肌肉模型，拖曳旋轉，雙指縮放，點選肌肉"></canvas>
 <h1>訓練動作姿勢圖解</h1><div id="phase"></div><div id="lg" hidden><span style="--c:#ff5a2e">主要</span><span style="--c:#ffc53d">協同</span><span style="--c:#3fd0c0">穩定</span></div>
-<div id="views" aria-label="視角"><button data-v="0">前</button><button data-v="180">後</button><button data-v="90">左</button><button data-v="-90">右</button><button data-v="r" aria-label="重設視角">重設</button></div>
+<div id="views" aria-label="視角"><button id="vt" aria-expanded="false">視角</button><button data-v="0">前</button><button data-v="180">後</button><button data-v="90">左</button><button data-v="-90">右</button><button data-v="r" aria-label="重設視角">重設</button></div>
 <section id="card" hidden></section>
 <div id="load"><strong id="lt">載入骨骼與肌肉網格</strong><i><b id="lb"></b></i></div></main>
+<div id="nav"><button class="ar" data-n="-1" aria-label="上一個動作">‹</button><button id="nx" aria-expanded="false"><span></span><small>選單</small></button><button class="ar" data-n="1" aria-label="下一個動作">›</button><button id="ns" aria-label="切換左右側"></button></div>
 <style>
 #play{display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 12px;background:var(--deep)}
 #pp{width:48px;height:44px;border-radius:12px;background:var(--hot);color:#2a0f08;font-weight:900;font-size:14px}
@@ -79,6 +82,33 @@ h3{font-size:14px;margin:14px 0 7px;font-weight:700;color:var(--dim)}h3:first-ch
 <p class="note">骨骼與肌肉網格：BodyParts3D, Copyright © 2008 Life Science Integrated Database Center licensed by CC Display-Inheritance 2.1 Japan（<a href="https://creativecommons.org/licenses/by-sa/2.1/jp/deed.en">CC BY-SA 2.1 JP</a>），經簡化、綁定骨架後使用，衍生模型沿用相同授權。髕韌帶、足底筋膜、薦結節韌帶與胸腰筋膜為依解剖位置補建的示意形狀。</p></div>
 <div class="tab" id="t-find" hidden><input id="q" type="search" placeholder="搜尋肌肉，例如 臀大肌、soleus" aria-label="搜尋肌肉"><div id="ls"></div></div></aside>
 </div>
+<style>
+.st{display:flex;gap:7px;overflow-x:auto;margin:0 -14px 12px;padding:0 14px;scrollbar-width:none}.st::-webkit-scrollbar{display:none}
+.st button{flex:none;min-height:44px;padding:0 14px;border-radius:12px;background:#ffffff14;font-size:15px}.st button[aria-pressed=true]{background:var(--ink);color:var(--deep);font-weight:700}
+@media(max-width:819px),(orientation:landscape) and (max-height:500px){
+ #app{height:100dvh;grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1fr) auto auto minmax(0,44%)}
+ #app.tr{grid-template-rows:minmax(0,1fr) auto auto minmax(0,33%)}
+ #app.max{grid-template-rows:minmax(0,1fr) auto auto minmax(0,64%)}
+ #app.min{grid-template-rows:minmax(0,1fr) auto auto calc(50px + env(safe-area-inset-bottom))}
+ #stage{grid-row:1}#nav{grid-row:2}#play{grid-row:3}#panel{grid-row:4}
+ .tab{padding-bottom:calc(24px + env(safe-area-inset-bottom))}
+ h1{clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ #phase{top:10px;left:14px;max-width:calc(100% - 78px)}.tr #phase b{font-size:19px;line-height:1.3}.tr .pz{display:none}
+ #views button{background:#170e12d0}#views:not(.open) button:not(#vt){display:none}#vt{display:block}
+ .tr #nav{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;gap:6px;align-items:center;padding:6px 12px 0;background:var(--deep)}
+ #nav button{height:46px;border-radius:12px;background:var(--pan);font-size:14px}
+ #nav .ar{font-size:24px;line-height:1}#nx{text-align:left;padding:0 12px;font-weight:700;display:flex;align-items:center;gap:8px}
+ #nx span{flex:1;font-size:14px;line-height:1.25;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden}#nx small{color:var(--dim);font-weight:400;font-size:12px;flex:none}#ns{padding:0 11px}
+ #tabs{position:relative;touch-action:none}#tabs::before{content:"";position:absolute;left:50%;top:4px;width:36px;height:4px;margin-left:-18px;border-radius:2px;background:#ffffff40;pointer-events:none}
+ #ts{display:none}#t-train:not(.list) #tl{display:none}#t-train.list #ti{display:none}#ti{border:0;margin:0;padding:0}#ti h2{font-size:17px}
+}
+@media(orientation:landscape) and (max-height:500px){
+ #app,#app.tr,#app.min,#app.max{grid-template-columns:minmax(0,1fr) minmax(270px,40%);grid-template-rows:auto minmax(0,1fr) auto}
+ #stage{grid-column:1;grid-row:1/3}#play{grid-column:1;grid-row:3;padding-left:max(12px,env(safe-area-inset-left))}
+ #nav{grid-column:2;grid-row:1}#panel{grid-column:2;grid-row:2/4;border-left:1px solid var(--line)}
+ #phase{left:max(14px,env(safe-area-inset-left));max-width:46%}#tabs #mn,#tabs::before{display:none}#tabs button{height:44px;font-size:13px}
+}
+</style>
 <script src="https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.min.js"></script>
 <script src="motions.js"></script>
 <script src="care.js"></script>
