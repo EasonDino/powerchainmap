@@ -110,9 +110,10 @@ function start(raw){
   if(mo.pin){const w0=mo._pin(p._t),w=mir(mo)?{L:w0.R,R:w0.L}:w0;let sx=0,sz=0;for(const s of'LR'){const a=w[s];if(!a)continue;sole(s,2,v2);sx+=a*(v2.x-H.sole[s][2][0]);sz+=a*(v2.z-H.sole[s][2][2])}root.x=-sx;root.z=-sz}
   // 跑步機地面：以最低的腳決定位移
   if(mo.hold){const sw=mir(mo),other=s=>s==='L'?'R':'L';let j=mo.hold[0];if(sw)j=j.slice(0,-1)+(/[LR]$/.test(j)?other(j.slice(-1)):j.slice(-1));const b=BI[j];v2.copy(pv[b]).applyQuaternion(wq[b]).add(wt[b]);root.set(pv[b].x-v2.x,mo.hold[1]-v2.y,mo.hold[2]-v2.z);
-   for(const k in mo.ik||{}){const s=sw?other(k):k,n=BI[mo.ik[k]+s],y=m('fy'+s)-root.y,z=m('fz'+s)-root.z;let h=m('hip'+s),kn=Math.max(8,m('knee'+s));const at=(a,c)=>{p['hip'+s]=a;p['knee'+s]=c;leg(p,s);return v2.copy(pv[n]).applyQuaternion(wq[n]).add(wt[n])};
-    for(let it=0;it<16;it++){let v=at(h,kn);const ey=v.y-y,ez=v.z-z;if(Math.abs(ey)+Math.abs(ez)<1)break;v=at(h+1,kn);const a=v.y-y-ey,c=v.z-z-ez;v=at(h,kn+1);const bb=v.y-y-ey,d=v.z-z-ez,det=a*d-bb*c;if(Math.abs(det)<1e-3){kn+=4;continue}h-=Math.max(-20,Math.min(20,(ey*d-bb*ez)/det));kn=Math.max(2,Math.min(152,kn-Math.max(-20,Math.min(20,(a*ez-ey*c)/det))))}
-    at(h,kn)}}
+   for(const k in mo.ik||{}){const s=sw?other(k):k,n=BI[mo.ik[k]+s];let y=m('fy'+s)-root.y,z=m('fz'+s)-root.z;if(mo.ik[k]==='fo'){const f=BI['fe'+s];v2.copy(pv[f]).applyQuaternion(wq[f]).add(wt[f]);const dy=y-v2.y,dz=z-v2.z,r=748/Math.hypot(dy,dz);if(r<1){y=v2.y+dy*r;z=v2.z+dz*r}}
+    const h0=m('hip'+s),k0=m('knee'+s);let h=h0,kn=Math.max(8,k0);const at=(a,c)=>{p['hip'+s]=a;p['knee'+s]=c;leg(p,s);return v2.copy(pv[n]).applyQuaternion(wq[n]).add(wt[n])};
+    for(let it=0;it<16;it++){let v=at(h,kn);const ey=v.y-y,ez=v.z-z;if(Math.abs(ey)+Math.abs(ez)<1)break;v=at(h+1,kn);const a=v.y-y-ey,c=v.z-z-ez;v=at(h,kn+1);const bb=v.y-y-ey,d=v.z-z-ez,det=a*d-bb*c;if(Math.abs(det)<1e-3){kn+=4;continue}h=Math.max(-45,Math.min(135,h-Math.max(-20,Math.min(20,(ey*d-bb*ez)/det))));kn=Math.max(2,Math.min(152,kn-Math.max(-20,Math.min(20,(a*ez-ey*c)/det))))}
+    const w=mo.ch['ikw'+k]?m('ikw'+s):1;at(h0+(h-h0)*w,k0+(kn-k0)*w)}}
   if(mo.belt){const s=lL<lR?'L':'R',k=[0,2,3,4].reduce((a,b)=>sole(s,a,v1).y<sole(s,b,v2).y?a:b);sole(s,k,v2);const key=s+k;if(lastBelt&&lastBelt.key===key&&m('fly')<2){const d=v2.z-lastBelt.z;if(Math.abs(d)<150)lastBelt.v=d;}belt-=lastBelt?.v&&S.play?lastBelt.v:0;lastBelt={key,z:v2.z,v:lastBelt?.v||0}}
   for(let i=0;i<nb;i++){wt[i].add(root);const q=wq[i],x=q.x,y=q.y,z=q.z,w=q.w,t=wt[i],b=i*12;mt[b]=1-2*(y*y+z*z);mt[b+1]=2*(x*y-z*w);mt[b+2]=2*(x*z+y*w);mt[b+3]=t.x;mt[b+4]=2*(x*y+z*w);mt[b+5]=1-2*(x*x+z*z);mt[b+6]=2*(y*z-x*w);mt[b+7]=t.y;mt[b+8]=2*(x*z-y*w);mt[b+9]=2*(y*z+x*w);mt[b+10]=1-2*(x*x+y*y);mt[b+11]=t.z}
   mtex.needsUpdate=true}
