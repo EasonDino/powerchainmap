@@ -5,7 +5,7 @@ const fail=m=>{$('#load').hidden=false;$('#lt').textContent=m;$('#lb').parentNod
 const REG={face:'臉部',neck:'頸部',trunk:'背部與肋間',core:'腹部與骨盆底',shoulder:'肩胸',arm:'上臂',forearm:'前臂',hand:'手',hip:'髖臀',thigh:'大腿',shank:'小腿',foot:'足'};
 const CAT={fascia:'筋膜線',arm:'手臂線',sling:'功能線與斜向鏈',kinetic:'動力鏈分群'};
 // ---------- 狀態 ----------
-const S={sel:['bfl'],side:'R',motion:'walk',t:.42,play:!matchMedia('(prefers-reduced-motion:reduce)').matches,speed:.5,color:'chain',ghost:'ghost',lay:{bone:1,l1:1,l2:1,l3:1,ten:1,line:1},reg:{},hid:new Set(),pick:-1,cu:{side:'R'},tab:'chain',sore:'',ty:'sport',ok:{},fl:new Set(),rx:-1};
+const S={sel:[],side:'R',motion:'walk',t:.42,play:!matchMedia('(prefers-reduced-motion:reduce)').matches,speed:.5,color:'chain',ghost:'ghost',lay:{bone:1,l1:1,l2:1,l3:1,ten:1,line:1},reg:{},hid:new Set(),pick:-1,cu:{side:'R'},tab:'train',ex:'t_pistol',sore:'',ty:'sport',ok:{},fl:new Set(),rx:-1};
 for(const k in REG)S.reg[k]=1;
 const CU=[['hip','髖屈曲',-25,120],['hab','髖外展',-15,45],['hrot','髖外旋',-35,45],['knee','膝屈曲',0,140],['ank','踝背屈',-45,30],['sh','肩屈曲',-50,175],['shab','肩外展',-5,170],['shrot','肩外旋',-70,85],['el','肘屈曲',0,145],['wr','腕屈曲',-65,70],['tf','軀幹前彎',-30,75],['tl','軀幹左側彎',-35,35],['tr','軀幹左轉',-45,45],['pf','骨盆前傾',-20,60],['nk','頸前屈',-45,45],['nr','頭左轉',-70,70]];
 const MID=new Set(['tf','tl','tr','pf','pl','pr','nk','nr','fly','fitw','ct','nl']);
@@ -65,6 +65,7 @@ function start(raw){
  const gr=new T.Mesh(new T.CircleGeometry(2600,48),gm);gr.rotation.x=-Math.PI/2;gr.position.y=-1;gr.renderOrder=-1;sc.add(gr);
  // 槓鈴
  const bar=new T.Group();{const m=new T.MeshBasicMaterial({color:0xb9aeb0}),d=new T.MeshBasicMaterial({color:0x3f3338}),e=new T.MeshBasicMaterial({color:0x6a565d});const cy=(r,l,x,mm)=>{const c=new T.Mesh(new T.CylinderGeometry(r,r,l,28),mm);c.rotation.z=Math.PI/2;c.position.x=x;bar.add(c)};cy(13,1500,0,m);for(const s of[-1,1]){cy(150,40,s*640,d);cy(96,46,s*640,e);cy(24,90,s*690,m)}}sc.add(bar);
+ const gear=new T.Group();sc.add(gear);
  // 走線
  const NT=56,RS=5,tracks=[];
  const tubeIdx=[];for(let i=0;i<NT-1;i++)for(let j=0;j<RS;j++){const a=i*RS+j,b=i*RS+(j+1)%RS;tubeIdx.push(a,b,a+RS,b,b+RS,a+RS)}
@@ -108,6 +109,10 @@ function start(raw){
   if(mo.gnd){let y=1e9;for(const[b,c,pad]of CP)y=Math.min(y,v2.copy(c).applyQuaternion(wq[b]).y+wt[b].y-pad);root.y=-y}
   if(mo.pin){const w0=mo._pin(p._t),w=mir(mo)?{L:w0.R,R:w0.L}:w0;let sx=0,sz=0;for(const s of'LR'){const a=w[s];if(!a)continue;sole(s,2,v2);sx+=a*(v2.x-H.sole[s][2][0]);sz+=a*(v2.z-H.sole[s][2][2])}root.x=-sx;root.z=-sz}
   // 跑步機地面：以最低的腳決定位移
+  if(mo.hold){const sw=mir(mo),other=s=>s==='L'?'R':'L';let j=mo.hold[0];if(sw)j=j.slice(0,-1)+(/[LR]$/.test(j)?other(j.slice(-1)):j.slice(-1));const b=BI[j];v2.copy(pv[b]).applyQuaternion(wq[b]).add(wt[b]);root.set(pv[b].x-v2.x,mo.hold[1]-v2.y,mo.hold[2]-v2.z);
+   for(const k in mo.ik||{}){const s=sw?other(k):k,n=BI[mo.ik[k]+s],y=m('fy'+s)-root.y,z=m('fz'+s)-root.z;let h=m('hip'+s),kn=Math.max(8,m('knee'+s));const at=(a,c)=>{p['hip'+s]=a;p['knee'+s]=c;leg(p,s);return v2.copy(pv[n]).applyQuaternion(wq[n]).add(wt[n])};
+    for(let it=0;it<16;it++){let v=at(h,kn);const ey=v.y-y,ez=v.z-z;if(Math.abs(ey)+Math.abs(ez)<1)break;v=at(h+1,kn);const a=v.y-y-ey,c=v.z-z-ez;v=at(h,kn+1);const bb=v.y-y-ey,d=v.z-z-ez,det=a*d-bb*c;if(Math.abs(det)<1e-3){kn+=4;continue}h-=Math.max(-20,Math.min(20,(ey*d-bb*ez)/det));kn=Math.max(2,Math.min(152,kn-Math.max(-20,Math.min(20,(a*ez-ey*c)/det))))}
+    at(h,kn)}}
   if(mo.belt){const s=lL<lR?'L':'R',k=[0,2,3,4].reduce((a,b)=>sole(s,a,v1).y<sole(s,b,v2).y?a:b);sole(s,k,v2);const key=s+k;if(lastBelt&&lastBelt.key===key&&m('fly')<2){const d=v2.z-lastBelt.z;if(Math.abs(d)<150)lastBelt.v=d;}belt-=lastBelt?.v&&S.play?lastBelt.v:0;lastBelt={key,z:v2.z,v:lastBelt?.v||0}}
   for(let i=0;i<nb;i++){wt[i].add(root);const q=wq[i],x=q.x,y=q.y,z=q.z,w=q.w,t=wt[i],b=i*12;mt[b]=1-2*(y*y+z*z);mt[b+1]=2*(x*y-z*w);mt[b+2]=2*(x*z+y*w);mt[b+3]=t.x;mt[b+4]=2*(x*y+z*w);mt[b+5]=1-2*(x*x+z*z);mt[b+6]=2*(y*z-x*w);mt[b+7]=t.y;mt[b+8]=2*(x*z-y*w);mt[b+9]=2*(y*z+x*w);mt[b+10]=1-2*(x*x+y*y);mt[b+11]=t.z}
   mtex.needsUpdate=true}
@@ -138,10 +143,22 @@ function start(raw){
  const sides=()=>S.side==='B'?['R','L']:[S.side],CH=Object.fromEntries(H.chains.map(c=>[c.id,c]));
  let own=new Map();
  const care=()=>CARE.find(c=>c.id===S.sore);
- function owners(){own=new Map();const cr=S.tab==='sore'&&care();if(cr){for(const s of sides())for(const b of cr.m)for(const x of[s,'M']){const i=PT.findIndex(p=>p.b===b&&p.s===x);if(i>=0)own.set(i,'#ff6a4d')}if(S.rx>=0&&cr.rx[S.rx])for(const[b]of cr.rx[S.rx][1])for(const s of sides()){const i=PT.findIndex(p=>p.b===b&&p.s===s);if(i>=0)own.set(i,'#4fd6c4')}}for(const id of S.sel)for(const s of sides())for(const i of CH[id].m[s])if(!cr||!own.has(i))own.set(i,CH[id].col)}
+ const ex=()=>TRAIN.find(e=>e.id===S.ex),ROLE=[['p','主要發力','#ff5a2e'],['s','協同出力','#ffc53d'],['st','穩定控制','#3fd0c0']];
+ function owners(){own=new Map();if(S.tab==='train'){const e=ex(),ss=e.sym||S.side==='B'?['R','L']:[S.side];for(const[k,,c]of ROLE)for(const b of e[k]){const mid=/abdom|oblique|multifidus|iliocostalis|longissimus|quadratus lumborum/.test(b)&&!(e.id==='t_abd'&&b==='quadratus lumborum');PT.forEach((p,i)=>{if(p.b===b&&(mid||ss.includes(p.s)||p.s==='M')&&!own.has(i))own.set(i,c)})}}const cr=S.tab==='sore'&&care();if(cr){for(const s of sides())for(const b of cr.m)for(const x of[s,'M']){const i=PT.findIndex(p=>p.b===b&&p.s===x);if(i>=0)own.set(i,'#ff6a4d')}if(S.rx>=0&&cr.rx[S.rx])for(const[b]of cr.rx[S.rx][1])for(const s of sides()){const i=PT.findIndex(p=>p.b===b&&p.s===s);if(i>=0)own.set(i,'#4fd6c4')}}for(const id of S.sel)for(const s of sides())for(const i of CH[id].m[s])if(!cr||!own.has(i))own.set(i,CH[id].col)}
  function vis(i){const p=PT[i];if(!p.t)return S.lay.bone&&(p.b!=='eyeball'||S.lay.l1&&S.reg.face&&!own.size)?2:0;if(S.hid.has(i))return 0;if(i===S.pick)return 2;const on=own.has(i);if(on)return p.t===2&&!S.lay.ten?0:2;if(!S.reg[p.r]||!S.lay['l'+p.l]||p.t===2&&!S.lay.ten)return 0;if(own.size)return S.ghost==='full'?2:S.ghost==='hide'?0:1;return 2}
  let vv=[];
- function rebuild(){owners();const fill=(m,k)=>{const a=m.geometry.index.array;let n=0;PT.forEach((p,i)=>{if(vv[i]===k){a.set(idx.subarray(p.i[0],p.i[0]+p.i[1]),n);n+=p.i[1]}});m.geometry.setDrawRange(0,n);m.geometry.index.needsUpdate=true;m.visible=n>0};vv=PT.map((_,i)=>vis(i));fill(mO,2);fill(mD,1);mG.visible=mD.visible;
+ function buildGear(){for(const c of gear.children){c.geometry.dispose()}gear.clear();const e=S.tab==='train'&&ex();if(!e||S.motion!==e.id)return;const mx=!e.sym&&S.side==='L'?-1:1;
+  const face=(col)=>[.82,.82,1.12,.55,1,.68].map(k=>new T.MeshBasicMaterial({color:new T.Color(col).multiplyScalar(k)}));
+  const box=(w,h,d,x,y,z,col,o)=>{const g=new T.BoxGeometry(w,h,d),m=new T.Mesh(g,face(col));m.position.set(x,y,z);if(o){m.material.forEach(t=>{t.transparent=true;t.opacity=o;t.depthWrite=false});m.renderOrder=3}gear.add(m)};
+  for(const[t,x0,top,z0,w,h,d]of e.props){const x=x0*mx;let z=z0;
+   if(t==='box')box(w,h,d,x,top/2,z,0xa9825a);
+   else if(t==='bench'){box(w,50,d,x,top-25,z,0xa9825a);for(const i of[-1,1])for(const j of[-1,1])box(55,top-50,55,x+i*(w/2-50),(top-50)/2,z+j*(d/2-45),0x7d5c3d)}
+   else if(t==='mat')box(w,14,d,x,-8,z,0x5f7a62);
+   else if(t==='wall'){if(z==='hand'){const m=mo();fk(pose(0),m);const b=BI.d3dR??BI.d3mR;z=v2.copy(pv[b]).applyQuaternion(wq[b]).add(wt[b]).z+d/2+8}box(w,h,d,x,h/2,z,0xb9a58c,.55)}
+   else if(t==='pad'){const g=new T.CylinderGeometry(55,55,w,24),m=new T.Mesh(g,new T.MeshBasicMaterial({color:0x4f7d5a}));m.rotation.z=Math.PI/2;m.position.set(x,top,z);gear.add(m);box(w*.8,30,120,x,12,z,0x2c2427)}}
+  if(e.arrow){const[a,b]=e.arrow.map(v=>new T.Vector3(v[0]*mx,v[1],v[2])),dir=b.clone().sub(a),len=dir.length();dir.normalize();const am=new T.MeshBasicMaterial({color:0xff7a45,depthTest:false,transparent:true}),q=new T.Quaternion().setFromUnitVectors(Y,dir);
+   for(const[g,at]of[[new T.CylinderGeometry(9,9,len-70,12),(len-70)/2],[new T.ConeGeometry(32,70,18),len-35]]){const m=new T.Mesh(g,am);m.quaternion.copy(q);m.position.copy(a).addScaledVector(dir,at);m.renderOrder=10;gear.add(m)}}}
+ function rebuild(){owners();buildGear();const fill=(m,k)=>{const a=m.geometry.index.array;let n=0;PT.forEach((p,i)=>{if(vv[i]===k){a.set(idx.subarray(p.i[0],p.i[0]+p.i[1]),n);n+=p.i[1]}});m.geometry.setDrawRange(0,n);m.geometry.index.needsUpdate=true;m.visible=n>0};vv=PT.map((_,i)=>vis(i));fill(mO,2);fill(mD,1);mG.visible=mD.visible;
   for(const t of tracks){sc.remove(t.m);t.m.geometry.dispose();t.m.material.dispose()}tracks.length=0;if(S.lay.line)for(const id of S.sel)for(const s of sides())if(CH[id].tr[s])tracks.push(newTrack(CH[id],s));paint()}
  const HOT=[[.0,col('#5e4346')],[.35,col('#c2443a')],[.7,col('#ff7a2e')],[1,col('#ffe27a')]];
  const ramp=v=>{for(let i=1;i<4;i++)if(v<=HOT[i][0])return mix(HOT[i-1][1],HOT[i][1],(v-HOT[i-1][0])/(HOT[i][0]-HOT[i-1][0]));return HOT[3][1]};
@@ -174,11 +191,11 @@ function start(raw){
  cv.addEventListener('keydown',e=>{const k={ArrowLeft:-.2,ArrowRight:.2}[e.key];if(k){V.yaw+=k;need=1}else if(e.key==='+'||e.key==='='){V.dist*=.9;V.auto=0;need=1}else if(e.key==='-'){V.dist*=1.1;V.auto=0;need=1}else if(e.key===' '){e.preventDefault();$('#pp').click()}});
  const rt=new T.WebGLRenderTarget(1,1),px=new Uint8Array(4);
  function pickAt(e){const r=cv.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;cam.setViewOffset(r.width,r.height,x|0,y|0,1,1);
-  const vs=sc.children.map(c=>c.visible);sc.children.forEach(c=>c.visible=c===mO||c===mD&&vs[sc.children.indexOf(mD)]);const m0=mO.material,m1=mD.material;mO.material=pkM;gl.setRenderTarget(rt);gl.setClearColor(0,0);
+  const vs=sc.children.map(c=>c.visible);gear.visible=false;sc.children.forEach(c=>c.visible=c===mO||c===mD&&vs[sc.children.indexOf(mD)]);const m0=mO.material,m1=mD.material;mO.material=pkM;gl.setRenderTarget(rt);gl.setClearColor(0,0);
   let id=-1;const rd=()=>{gl.readRenderTargetPixels(rt,0,0,1,1,px);return px[0]+px[1]*256-1};
   mD.visible=false;gl.clear();gl.render(sc,cam);id=rd();if(id<0||!PT[id].t){mD.visible=vs[sc.children.indexOf(mD)];if(mD.visible){mO.visible=false;mD.material=pkM;gl.clear();gl.render(sc,cam);const g=rd();if(g>=0)id=g}}
-  mO.material=m0;mD.material=m1;sc.children.forEach((c,i)=>c.visible=vs[i]);gl.setRenderTarget(null);cam.clearViewOffset();choose(id)}
- function choose(i){if(S.tab==='sore'){if(i>=0)hit(i);return}S.pick=i;card();rebuild();need=1}
+  mO.material=m0;mD.material=m1;sc.children.forEach((c,i)=>c.visible=vs[i]);gear.visible=true;gl.setRenderTarget(null);cam.clearViewOffset();choose(id)}
+ function choose(i){need=1;if(S.tab==='sore'){if(i>=0)hit(i);return}S.pick=i;card();rebuild();need=1}
  const SN={L:'左',R:'右',M:''};
  const inCh=i=>{const r=[];for(const c of H.chains)for(const s of'RL')if(c.m[s].includes(i))r.push([c,s]);return r};
  function card(){const c=$('#card'),i=S.pick;c.hidden=i<0;if(i<0)return;const p=PT[i];const l=inCh(i),u=[...new Map(l.map(x=>[x[0].id,x])).values()];
@@ -220,6 +237,16 @@ function start(raw){
  const HITR={neck:'neck',shoulder:'shoulder',hip:'glute',thigh:'thigh',shank:'calf',foot:'foot'},HITB={'transverse part of trapezius':'upback','ascending part of trapezius':'upback','rhomboid major':'upback','rhomboid minor':'upback','descending part of trapezius':'neck','levator scapulae':'neck','latissimus dorsi':'lowback','quadratus lumborum':'lowback','multifidus':'lowback','thoracolumbar fascia':'lowback','iliocostalis lumborum':'lowback','longissimus thoracis':'lowback','patellar ligament':'knee','popliteus':'knee','plantar fascia':'foot'};
  const HITBONE=p=>/femur|patella|tibia/.test(p.b)?'knee':/rib|thoracic/.test(p.b)&&p.c[2]<60?'upback':/lumbar|sacrum/.test(p.b)?'lowback':/cervical|atlas|axis/.test(p.b)?'neck':/scapula|clavicle|humerus/.test(p.b)?'shoulder':/hip bone/.test(p.b)?'glute':/fibula/.test(p.b)?'calf':/calcan|talus|tars|toe|cun|cuboid|navic/.test(p.b)?'foot':'';
  function hit(i){const p=PT[i],k=p.t?HITB[p.b]||HITR[p.r]||(p.r==='trunk'&&p.c[2]<60?'upback':''):HITBONE(p);if(p.s!=='M'&&S.side!=='B')S.side=p.s;hitZ=k?`你點的是：${SN[p.s]}${p.z}`:`${SN[p.s]}${p.z}：這個部位還沒有收錄建議`;if(k)region(k,1);else{soreUI();chainUI();rebuild();need=1}}
+
+ // ---------- 訓練 ----------
+ $('#tl').innerHTML=TRAIN_G.map((g,i)=>`<h3>${g}</h3><div class="chips">${TRAIN.filter(e=>e.g===i).map(e=>`<button data-ex="${e.id}">${e.n}. ${e.z}</button>`).join('')}</div>`).join('');
+ const zh=b=>PT.find(p=>p.b===b)?.z||b;
+ function trainUI(){const e=ex();$$('#tl [data-ex]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.ex===S.ex));press('#ts','s',S.side);$('#ts').hidden=!!e.sym;
+  $('#ti').innerHTML=`<h2>${e.n}. ${e.z}<span>${e.dose}</span></h2><h3>姿勢準則</h3><ol>${e.tips.map(t=>`<li>${t}</li>`).join('')}</ol><p class="sq"><b>常見錯誤:</b>${e.bad}</p><h3>發力區塊</h3><p>${e.force}</p>${ROLE.map(([k,z,c])=>`<p class="ro"><i style="background:${c}"></i><b>${z}</b><br><span>${[...new Set(e[k].map(zh))].join('、')}</span></p>`).join('')}<h3>相關肌鏈</h3><div class="chips">${e.chains.map(k=>`<button data-tc="${k}" style="--c:${CH[k].col}"><i></i>${CH[k].z}</button>`).join('')}</div><p class="note">發力分級與時序依一般解剖功能整理,為示意,非肌電量測值。姿勢因個人身材而異,疼痛時停止。</p>`}
+ function pickEx(id){S.ex=id;const e=ex();go(id);S.sel=[];S.pick=-1;S.color='chain';S.play=true;ppUI();card();turn(e.yaw*(!e.sym&&S.side==='L'?-1:1));V.pit=e.pit||.05;V.fit=1;trainUI();moveUI();chainUI();rebuild();need=1;live(1)}
+ $('#tl').addEventListener('click',e=>{const id=e.target.dataset.ex;if(id){pickEx(id);$('#t-train').scrollTop=$('#ti').offsetTop-$('#t-train').offsetTop-8}});
+ $('#ts').addEventListener('click',e=>{const s=e.target.dataset.s;if(s){S.side=s;pickEx(S.ex)}});
+ $('#ti').addEventListener('click',e=>{const b=e.target.closest('[data-tc]');if(b){S.sel=[b.dataset.tc];chainUI();$('#tabs [data-t=chain]').click()}});
  $('#ml').innerHTML=MOTIONS.filter(m=>!m.rehab).map(m=>`<button data-m="${m.id}">${m.z}</button>`).join('');
  const CN={chain:'選取的肌鏈以各自顏色顯示，越亮代表出力越大。',act:'暗紅為放鬆，橘到黃為出力增加。',len:'紅色為比站立時縮短，藍色為被拉長。',ana:'紅色為肌肉，米白為肌腱與筋膜。'};
  function moveUI(){press('#ml','m',S.motion);press('#cm','c',S.color);$('#cn').textContent=CN[S.color];const c=mo().custom;$('#cu').innerHTML=c?`<h3>關節角度</h3><div class="seg" id="cs2"><button data-s="R">右側</button><button data-s="L">左側</button><button data-s="B">雙側</button></div>`+CU.map(([k,z,a,b])=>{const v=MID.has(k)?custom[k]||0:custom[k+(S.cu.side==='L'?'L':'R')]||0;return`<label class="sl"><span>${z}</span><input id="c-${k}" data-k="${k}" type="range" min="${a}" max="${b}" value="${v}"><output>${v}°</output></label>`}).join('')+'<div class="chips"><button id="c0">歸零</button></div>':'';if(c)press('#cs2','s',S.cu.side);$('#rh').textContent=c?'被拉長最多的肌鏈':'此刻出力最多的肌鏈';$('#play').style.display=c?'none':''}
@@ -235,7 +262,7 @@ function start(raw){
  const uniq=[...new Map(mus.map(i=>[PT[i].b,i])).values()].sort((a,b)=>Object.keys(REG).indexOf(PT[b].r)-Object.keys(REG).indexOf(PT[a].r)||PT[a].l-PT[b].l);
  function list(){const q=$('#q').value.trim().toLowerCase();const r=uniq.filter(i=>!q||(PT[i].z+PT[i].b+PT[i].f+REG[PT[i].r]).toLowerCase().includes(q));$('#ls').innerHTML=r.map(i=>`<button data-i="${i}"><span>${esc(PT[i].z)}</span><small>${REG[PT[i].r]}</small></button>`).join('')||'<p class="note">找不到符合的肌肉，試試部位名稱或英文名。</p>'}
  $('#q').addEventListener('input',list);$('#ls').addEventListener('click',e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i,p=PT[i];S.hid.delete(i);const a=Math.atan2(p.c[0],p.c[2]-70);V.gy=a+Math.round((V.yaw-a)/(2*Math.PI))*2*Math.PI;choose(i)});
- $('#tabs').addEventListener('click',e=>{const b=e.target;if(b.id==='mn'){const m=$('#app').classList.toggle('min');b.textContent=m?'展開':'收合';return}if(b.dataset.t){S.tab=b.dataset.t;$('#app').classList.remove('min');$('#mn').textContent='收合';const w=S.tab;tabUI();if(w==='sore'){S.pick=-1;card()}else if(mo().rehab&&w!=='find'){go('walk');V.auto=1}moveUI();soreUI();rebuild();need=1}});
+ $('#tabs').addEventListener('click',e=>{const b=e.target;if(b.id==='mn'){const m=$('#app').classList.toggle('min');b.textContent=m?'展開':'收合';return}if(b.dataset.t){S.tab=b.dataset.t;$('#app').classList.remove('min');$('#mn').textContent='收合';const w=S.tab;tabUI();if(w==='train'){pickEx(S.ex);return}if(w==='sore'){S.pick=-1;card();if(mo().train)go('stand')}else if(mo().rehab&&w!=='find'){go('walk');V.auto=1}moveUI();soreUI();rebuild();need=1}});
  function tabUI(){$$('#tabs [data-t]').forEach(b=>b.setAttribute('aria-selected',b.dataset.t===S.tab));$$('.tab').forEach(t=>t.hidden=t.id!=='t-'+S.tab);live(1)}
  $('#views').addEventListener('click',e=>{const v=e.target.dataset.v;if(!v)return;if(v==='r'){home();V.auto=1}else{const a=v*D2;V.gy=a+Math.round((V.yaw-a)/(2*Math.PI))*2*Math.PI}need=1});
  const ppUI=()=>$('#pp').textContent=S.play?'暫停':'播放';$('#pp').onclick=()=>{S.play=!S.play;ppUI();need=1};
@@ -249,6 +276,7 @@ function start(raw){
  function live(f){const n=performance.now();if(!f&&n-lt<140)return;lt=n;const m=mo(),t=S.t;
   let k=m.ph[0];for(const p of m.ph)if(p[0]<=t)k=p;$('#phase').innerHTML=`<b>${m.z}${m.custom?'':'｜'+(mir(m)?k[1].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[1])}</b><br>${mir(m)?k[2].replace(/[左右]/g,c=>c==='左'?'右':'左'):k[2]}`;
   if(S.tab==='sore'&&m.id==='stand'&&care())$('#phase').innerHTML=`<b>痠痛｜${care().z}</b><br>${S.rx>=0&&S.ok[S.sore]?'白點為放鬆位置，紅色為相關肌群':'紅色為這一區的相關肌群'}`;
+  $('#lg').hidden=S.tab!=='train';
   if(S.pick>=0&&$('#cs'))$('#cs').textContent=(m.custom||PT[S.pick].a==='-'?'':`出力 ${Math.round(act[S.pick]*100)}%，`)+`長度 ${pc(str[S.pick])}`;
   if(S.tab==='chain')$$('[data-live]').forEach(d=>{const c=CH[d.dataset.live];d.innerHTML=sides().map(s=>`<span>${SN[s]}　${m.custom?'':`出力 <b>${Math.round(load_(c,s)*100)}%</b>　`}長度 <b>${pc(cstr(c,s))}</b></span>`).join('')});
   if(S.tab==='move'){const r=[];for(const c of H.chains)for(const s of'RL')r.push([c,s,m.custom?cstr(c,s):load_(c,s)]);r.sort((a,b)=>b[2]-a[2]);$('#rk').innerHTML=r.slice(0,7).map(([c,s,v])=>`<button class="bar" data-ch="${c.id}" data-s="${s}" style="--c:${c.col}"><span>${SN[s]}${c.z}</span><u><b style="width:${Math.max(0,Math.min(100,v*(m.custom?300:130)))}%"></b></u><em>${m.custom?pc(v):Math.round(v*100)+'%'}</em></button>`).join('')}}
@@ -267,8 +295,8 @@ function start(raw){
  function loop(now){requestAnimationFrame(loop);const dt=Math.min(80,now-last);last=now;if(document.hidden)return;const m=mo(),run=S.play&&!m.custom;
   if(run){S.t=(S.t+dt/1000*S.speed/m.dur)%1;$('#ph').value=S.t*1000;slow=slow*.95+dt*.05;if(slow>42&&dpr>1.1){dpr=Math.max(1,dpr*.8);slow=20;size()}}
   if(run||need||V.gy!==null||(tracks.length||S.rx>=0&&S.tab==='sore')&&!matchMedia('(prefers-reduced-motion:reduce)').matches){need=0;frame(now)}}
- size();chainUI();moveUI();layUI();soreUI();tabUI();list();ppUI();frame(0,1);$('#load').hidden=true;
- window.__v={soreUI,region,marks,CARE,MOTIONS,S,V,frame,rebuild,moveUI,chainUI,low,pose,fk,mo,str,act,PT,H,gl,stop(){loop=()=>{}}};
+ size();chainUI();moveUI();layUI();soreUI();tabUI();list();ppUI();if(S.side==='B')S.side='R';{const keep=S.play;pickEx(S.ex);S.play=keep;ppUI();V.yaw=V.gy??V.yaw;V.gy=null}frame(0,1);$('#load').hidden=true;
+ window.__v={TRAIN,pickEx,soreUI,region,marks,CARE,MOTIONS,S,V,frame,rebuild,moveUI,chainUI,low,pose,fk,mo,str,act,PT,H,gl,stop(){loop=()=>{}}};
  if(!window.__still)requestAnimationFrame(loop);
 }
 load().then(start).catch(e=>{console.error(e);fail(/WebGL/i.test(e.message)?'此裝置無法啟用 3D 繪圖，請換用較新的瀏覽器。':'模型載入失敗，請重新整理頁面再試一次。')});
